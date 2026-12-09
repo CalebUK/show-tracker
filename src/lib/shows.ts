@@ -129,14 +129,15 @@ export function isDue(s: Show, force: boolean, now = Date.now()) {
 
 /**
  * Refresh followed shows that are due (see isDue), a few at a time (TVmaze's rate limit is
- * respected in tvmaze.ts).
+ * respected in tvmaze.ts). `all` refreshes every followed show, ended ones included
+ * (Settings → Refresh all shows).
  */
-export function refreshFollowed({ force = false } = {}): Promise<void> {
+export function refreshFollowed({ force = false, all = false } = {}): Promise<void> {
   if (inFlight) return inFlight
   if (!navigator.onLine || !getTmdbKey()) return Promise.resolve()
 
   inFlight = (async () => {
-    const shows = (await db.shows.toArray()).filter((s) => s.followed && isDue(s, force))
+    const shows = (await db.shows.toArray()).filter((s) => s.followed && (all || isDue(s, force)))
     if (shows.length === 0) return
     const total = shows.length
     let next = 0

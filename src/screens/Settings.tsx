@@ -8,7 +8,7 @@ import { formatDuration, timeAgo } from '../lib/dates'
 import { useLibrary } from '../hooks/useLibrary'
 import { isFinished } from '../lib/progress'
 import { useNow } from '../hooks/useNow'
-import { refreshFollowed, refreshStreaming } from '../lib/shows'
+import { refreshFollowed, refreshStore, refreshStreaming } from '../lib/shows'
 import { errorMessage, toast } from '../lib/toast'
 import {
   DEV_KEY,
@@ -163,6 +163,7 @@ export function Settings() {
           )}
         </Section>
 
+        <RefreshSection />
         <TmdbKeySection />
         <RegionSection />
         <ServicesSection />
@@ -259,6 +260,29 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">{title}</h2>
       {children}
     </section>
+  )
+}
+
+/** Re-download everything for every followed show, ended and stopped ones included. */
+function RefreshSection() {
+  const refresh = refreshStore.use()
+  const tmdbKey = useTmdbKey()
+  const refreshAll = async () => {
+    if (!navigator.onLine) return toast("You're offline.")
+    await refreshFollowed({ all: true })
+    const { error } = refreshStore.get()
+    toast(error ? `Couldn't refresh everything: ${error}` : 'All shows refreshed')
+  }
+  return (
+    <Section title="Refresh">
+      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        Shows still airing refresh every 12 hours and when you pull down on Tracking. Ended and stopped shows refresh once a
+        month. This re-downloads everything for every show you follow now.
+      </p>
+      <Button size="sm" variant="secondary" className="mt-3" onClick={refreshAll} disabled={refresh.running || !tmdbKey}>
+        {refresh.running ? (refresh.total ? `Refreshing ${refresh.done} of ${refresh.total}` : 'Refreshing…') : 'Refresh all shows'}
+      </Button>
+    </Section>
   )
 }
 
