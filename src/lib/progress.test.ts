@@ -131,3 +131,21 @@ describe('time watched', () => {
     expect(progressFor(episodes, [seen(1, 1)], now).minutesWatched).toBeNull()
   })
 })
+
+describe('specials (season 0)', () => {
+  // Series 1 aired; the Christmas special came later. A minor special went out between episodes.
+  const s1 = [ep(1, 1, -60), ep(1, 2, -50)]
+  const christmas = ep(0, 2, -5)
+  const midSeason = ep(0, 1, -55)
+
+  it('comes up next after the finale once it has aired', () => {
+    const p = progressFor([...s1, midSeason, christmas], [seen(1, 1), seen(1, 2)], now)
+    expect(p.next?.id).toBe(christmas.id)
+    expect(p.left).toBe(1) // the mid-season special was before where you're up to, so it doesn't count
+  })
+
+  it("doesn't count as up next before it airs", () => {
+    const p = progressFor([...s1, ep(0, 3, 10)], [seen(1, 1), seen(1, 2)], now)
+    expect(p).toMatchObject({ next: null, caughtUp: true })
+  })
+})

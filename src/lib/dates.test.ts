@@ -57,6 +57,16 @@ describe('groupUpcoming', () => {
     expect(episodeLabel(g.week[0].episodes)).toBe('S2 E1–3')
   })
 
+  it('calls season 0 Specials', () => {
+    expect(episodeLabel([{ season: 0, number: 2 }])).toBe('Special 2')
+    expect(
+      episodeLabel([
+        { season: 0, number: 1 },
+        { season: 0, number: 3 },
+      ]),
+    ).toBe('Specials 1–3')
+  })
+
   it('ignores episodes from earlier days and unfollowed shows', () => {
     const g = groupUpcoming([ep(1, at(-1)), ep(99, at(1))], shows, now)
     expect(g.today.length + g.week.length + g.later.length).toBe(0)

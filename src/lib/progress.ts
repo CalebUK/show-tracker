@@ -2,8 +2,13 @@ import { episodeKey, type Episode, type Show, type Watched } from '../db'
 import { formatDateOnly, localMidnight, startOfDay } from './dates'
 import { isOngoing } from './tmdb'
 
-/** Season, then episode number. Specials without a number go last in their season. */
+/**
+ * Season, then episode number. Specials (season 0) go by date among the regular episodes, after any
+ * that came out at the same moment, so a Christmas special after series 1 comes after its finale.
+ * Episodes without a number go last in their season.
+ */
 export function byEpisodeOrder(a: Episode, b: Episode) {
+  if ((a.season === 0) !== (b.season === 0)) return a.airstamp.localeCompare(b.airstamp) || (a.season === 0 ? 1 : -1)
   return a.season - b.season || (a.number ?? Infinity) - (b.number ?? Infinity)
 }
 

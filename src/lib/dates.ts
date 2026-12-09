@@ -80,6 +80,11 @@ export function groupUpcoming(episodes: Episode[], shows: Map<number, Show>, now
 export function episodeLabel(episodes: Pick<Episode, 'season' | 'number'>[]) {
   const first = episodes[0]
   const last = episodes[episodes.length - 1]
+  // Season 0 is Specials: "Special 1", "Specials 1–3".
+  if (first.season === 0) {
+    if (first.number == null) return 'Special'
+    return episodes.length === 1 || last.number == null ? `Special ${first.number}` : `Specials ${first.number}–${last.number}`
+  }
   if (first.number == null) return `S${first.season} Special`
   if (episodes.length === 1 || last.number == null) return `S${first.season} E${first.number}`
   return `S${first.season} E${first.number}–${last.number}`

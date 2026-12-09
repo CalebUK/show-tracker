@@ -87,31 +87,42 @@ interface TvmazeEpisode {
   airtime: string
   airstamp: string | null
   runtime: number | null
+  /** "regular", "significant_special" (a real episode, like a Christmas special) or "insignificant_special". */
+  type?: string
 }
 
 /**
- * The full episode list (past and future), so past episodes can be ticked as watched.
+ * The full episode list (past and future), so past episodes can be ticked as watched, with
+ * significant specials as season 0.
  * null if TVmaze doesn't know the id (any more: shows sometimes get merged or re-added).
  */
 export async function getEpisodes(tvmazeId: number, tmdbShowId: number): Promise<Episode[] | null> {
-  const list = await get<TvmazeEpisode[]>(`/shows/${tvmazeId}/episodes`)
+  const list = await get<TvmazeEpisode[]>(`/shows/${tvmazeId}/episodes?specials=1`)
   if (!list) return null
-  const out: Episode[] = []
-  for (const e of list) {
+  const toEpisode = (e: TvmazeEpisode, season: number, number: number | null): Episode => {
     // TVmaze sometimes lists a season before dating it (often a streaming drop). Those come back
     // with airstamp '' for refreshShow to date from TMDB; any it can't date are left out.
     const t = e.airstamp ? Date.parse(e.airstamp) : NaN
     const dated = !Number.isNaN(t)
-    out.push({
+    return {
       id: e.id,
       tmdb_show_id: tmdbShowId,
-      season: e.season,
-      number: e.number,
+      season,
+      number,
       name: e.name,
       airstamp: dated ? new Date(t).toISOString() : '',
       has_time: dated && Boolean(e.airtime),
       runtime: e.runtime ?? null,
-    })
+    }
   }
-  return out
+  // Specials TVmaze counts as real episodes (a Christmas special, say) have no number there, so
+  // they become season 0, "Specials", numbered in date order. Minor ones (recaps, behind the
+  // scenes) are left out.
+  const specials = list
+    .filter((e) => e.type === 'significant_special')
+    .sort((a, b) => (a.airstamp || '9999').localeCompare(b.airstamp || '9999') || a.id - b.id)
+  return [
+    ...list.filter((e) => !e.type?.endsWith('special')).map((e) => toEpisode(e, e.season, e.number)),
+    ...specials.map((e, i) => toEpisode(e, 0, i + 1)),
+  ]
 }

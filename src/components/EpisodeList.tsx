@@ -45,8 +45,11 @@ export function EpisodeList({ show }: { show: Show }) {
   const watchedCount = aired.filter(isWatched).length
   const nextUnwatched = aired.find((e) => !isWatched(e))
 
+  // Seasons in order, then Specials (season 0) last.
   const seasons = new Map<number, Episode[]>()
-  for (const ep of data.episodes) seasons.set(ep.season, [...(seasons.get(ep.season) ?? []), ep])
+  for (const ep of [...data.episodes].sort((a, b) => (a.season || Infinity) - (b.season || Infinity) || byEpisodeOrder(a, b))) {
+    seasons.set(ep.season, [...(seasons.get(ep.season) ?? []), ep])
+  }
   const defaultOpen = nextUnwatched?.season ?? [...seasons.keys()].at(-1)
   const open = openSeasons ?? new Set(defaultOpen != null ? [defaultOpen] : [])
   const toggleOpen = (season: number) => {
@@ -132,7 +135,7 @@ export function EpisodeList({ show }: { show: Show }) {
           return (
             <li key={season}>
               <button onClick={() => toggleOpen(season)} className="flex w-full items-center gap-3 py-3 text-left" aria-expanded={isOpen}>
-                <span className="flex-1 text-[15px] font-medium">Season {season}</span>
+                <span className="flex-1 text-[15px] font-medium">{season === 0 ? 'Specials' : `Season ${season}`}</span>
                 <span className="text-sm text-neutral-500 tabular-nums dark:text-neutral-400">
                   {complete ? <CheckIcon width={18} height={18} className="text-accent-text" /> : `${seasonWatched}/${seasonAired.length || episodes.length}`}
                 </span>
@@ -142,7 +145,7 @@ export function EpisodeList({ show }: { show: Show }) {
                 <div className="pb-3">
                   {seasonAired.length > 0 && (
                     <button onClick={() => run(seasonAired, !complete)} className="mb-1 text-sm text-accent-text">
-                      {complete ? 'Unmark season' : 'Mark season as watched'}
+                      {season === 0 ? (complete ? 'Unmark specials' : 'Mark specials as watched') : complete ? 'Unmark season' : 'Mark season as watched'}
                     </button>
                   )}
                   <ul>
@@ -163,7 +166,7 @@ export function EpisodeList({ show }: { show: Show }) {
                               checked={isWatched(ep)}
                               disabled={!hasAired}
                               onChange={(e) => tick(ep, e.target.checked)}
-                              aria-label={`Watched season ${ep.season} episode ${ep.number}`}
+                              aria-label={ep.season === 0 ? `Watched special ${ep.number}` : `Watched season ${ep.season} episode ${ep.number}`}
                               className="h-5 w-5 shrink-0 cursor-pointer accent-accent disabled:cursor-default"
                             />
                           </label>

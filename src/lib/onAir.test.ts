@@ -41,6 +41,11 @@ describe('isOnCurrentSeason', () => {
     expect(onAir(premiereToday, season2[7])).toBe(true)
   })
 
+  it("doesn't count a special up next as being a season behind", () => {
+    const special = ep(0, 1, '2026-10-01T06:00:00')
+    expect(onAir([...season2, ...season3, special], season3[9])).toBe(true)
+  })
+
   it('counts a show with nothing aired yet', () => {
     expect(onAir([ep(1, 1, '2026-11-01T21:00:00')])).toBe(true)
   })

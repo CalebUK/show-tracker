@@ -28,4 +28,5 @@ export async function setOnAirFilter(value: OnAirFilter) {
  * vanish on the day.
  */
 export const isOnCurrentSeason = ({ next, currentSeason }: Progress) =>
-  !next || currentSeason == null || next.season >= currentSeason
+  // A special (season 0) up next doesn't make you a season behind.
+  !next || currentSeason == null || next.season === 0 || next.season >= currentSeason
